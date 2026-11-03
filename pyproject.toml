@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hydrolit"
+version = "0.1.0"
+description = "Systematic open-access literature search (DOAJ) for doped hydrotalcites"
+requires-python = ">=3.10"
+dependencies = ["requests>=2.31", "pandas>=2.0", "openpyxl>=3.1", "tqdm>=4.66"]
+
+[project.scripts]
+hydrolit = "hydrolit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
