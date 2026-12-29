@@ -1,104 +1,125 @@
 # systematic_analysis
 
-Python tool and Google Colab notebooks for reproducible retrieval, incremental
-deduplication, rule-based screening, and full-text PDF analysis of open-access
-scientific literature through the [DOAJ API](https://doaj.org/api/v3/docs). The
-case study targets doped hydrotalcites / layered double hydroxides (LDH) with
-La, Ca, Mn, and Ni for NOx catalysis.
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
+![Version](https://img.shields.io/badge/version-1.0.0-blue)
 
-The workflow combines:
-1. A CLI package (`hydrolit`) and retrieval notebook (`AnalisysDataInvestigation.ipynb`)
-   that query DOAJ, filter by year, deduplicate records, apply rule-based
-   indicators, compute `Relevance_Score` (0–4), and export to Excel.
-2. An incremental comparison notebook (`ComparacionExcel.ipynb`) that compares a
-   new Excel export against prior reference spreadsheets by DOI and normalized
-   title to isolate unique records.
-3. A PDF screening notebook (`AnalisysPDF.ipynb`) that scans full-text PDFs in
-   Google Drive using PyMuPDF (`fitz`) for base materials, dopants, catalysis,
-   experimental conditions, synthesis/preparation terms, and multilingual keywords.
+Python tool and Google Colab notebooks for **reproducible retrieval, incremental deduplication, rule-based screening, and full-text PDF analysis** of open-access scientific literature through the [DOAJ API](https://doaj.org/api/v3/docs).
+
+The case study targets doped hydrotalcites / layered double hydroxides (LDH) with **La, Ca, Mn, and Ni** for NOx catalysis.
+
+## Table of Contents
+
+- [Workflow](#workflow)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [How It Works](#how-it-works)
+- [Output](#output)
+- [Dataset Access](#dataset-access)
+- [Project Structure](#project-structure)
+- [Customization](#customization)
+- [Tests](#tests)
+- [Limitations](#limitations)
+- [Versions](#versions)
+- [Citation](#citation)
+- [License](#license)
+
+## Workflow
+
+```mermaid
+flowchart LR
+    A[DOAJ API] --> B["Retrieval and scoring<br/>(hydrolit)"]
+    B --> C["Incremental<br/>deduplication"]
+    C --> D["Full-text PDF<br/>screening"]
+    D --> E["Manual eligibility<br/>review"]
+```
+
+| Component | Purpose |
+| :--- | :--- |
+| `hydrolit` CLI package and [`AnalisysDataInvestigation.ipynb`](notebooks/AnalisysDataInvestigation.ipynb) | Query DOAJ, filter by year, deduplicate records, apply rule-based indicators, compute `Relevance_Score` (0–4), and export to Excel. |
+| [`ComparacionExcel.ipynb`](notebooks/ComparacionExcel.ipynb) | Compare a new Excel export against prior reference spreadsheets by DOI and normalized title to isolate unique records. |
+| [`AnalisysPDF.ipynb`](notebooks/AnalisysPDF.ipynb) | Scan full-text PDFs in Google Drive with PyMuPDF (`fitz`) for base materials, dopants, catalysis, experimental conditions, synthesis/preparation terms, and multilingual keywords. |
 
 ## Requirements
 
 - Python 3.10 or later (for the `hydrolit` package and `pytest`)
 - Git
 - Internet connection (for DOAJ API queries)
-- Google Colab + Google Drive access (for running `AnalisysPDF.ipynb` and
-  `ComparacionExcel.ipynb` as originally written)
+- Google Colab and Google Drive access (to run `AnalisysPDF.ipynb` and `ComparacionExcel.ipynb` as originally written)
 
 ## Installation
 
 ### Windows (PowerShell)
 
 ```powershell
-git clone [https://github.com/Investigacion26/systematic_analysis.git](https://github.com/Investigacion26/systematic_analysis.git)
+git clone https://github.com/Investigacion26/systematic_analysis.git
 cd systematic_analysis
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 pip install -e .
+```
 
-If PowerShell blocks the activation script, run this once and try again:
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+> [!TIP]
+> If PowerShell blocks the activation script, run this once and try again:
+>
+> ```powershell
+> Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+> ```
 
-macOS / Linux
-git clone [https://github.com/Investigacion26/systematic_analysis.git](https://github.com/Investigacion26/systematic_analysis.git)
+### macOS / Linux
+
+```bash
+git clone https://github.com/Investigacion26/systematic_analysis.git
 cd systematic_analysis
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .
+```
 
-Usage
-1. DOAJ retrieval & rule-based scoring (hydrolit)
+## Usage
+
+### 1. DOAJ retrieval and rule-based scoring (`hydrolit`)
+
 Quick test (50 results per query):
+
+```bash
 python -m hydrolit.cli --max-items 50
+```
 
 Full run:
+
+```bash
 python -m hydrolit.cli --max-items 2000 --out data/filtered_hydrotalcite.xlsx
+```
 
-Option	        Default	                            Description
---max-items	      2000	                               Maximum number of results retrieved per query
---out	            data/filtered_hydrotalcite.xlsx	    Output Excel file
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--max-items` | `2000` | Maximum number of results retrieved per query |
+| `--out` | `data/filtered_hydrotalcite.xlsx` | Output Excel file |
 
-Incremental deduplication (notebooks/ComparacionExcel.ipynb)
-Open notebooks/ComparacionExcel.ipynb in Google Colab.
+### 2. Incremental deduplication
 
-Upload the new Excel file (e.g., containing new/nuevo in the filename) and
-previous reference Excel files.
+1. Open [`notebooks/ComparacionExcel.ipynb`](notebooks/ComparacionExcel.ipynb) in Google Colab.
+2. Upload the new Excel file (e.g., containing `new` or `nuevo` in the filename) and the previous reference Excel files.
+3. The notebook builds canonical keys (`DOI::...` first, with a fallback to `TITLE::...`, normalized without accents or punctuation).
+4. It exports `unique_records_from_<name>_<timestamp>.xlsx` with the sheets `summary`, `unique_rows`, and `duplicates_in_others`.
 
-The notebook builds canonical keys (DOI::... first, fallback
-TITLE::... normalized without accents/punctuation) and exports
-unique_records_from_<name>_<timestamp>.xlsx with sheets: summary,
-unique_rows, and duplicates_in_others.
+### 3. Full-text PDF screening
 
-Full-text PDF screening (notebooks/AnalisysPDF.ipynb)
-Open notebooks/AnalisysPDF.ipynb in Google Colab and mount Google Drive at
-/content/drive.
+1. Open [`notebooks/AnalisysPDF.ipynb`](notebooks/AnalisysPDF.ipynb) in Google Colab and mount Google Drive at `/content/drive`.
+2. Place the PDFs in `/content/drive/MyDrive/ArticulosPDF` (or update `pdf_folder`).
+3. Run `analyze_pdfs()` to sanitize control characters and export `pdf_analysis.xlsx`.
 
-Place PDFs in /content/drive/MyDrive/ArticulosPDF (or update pdf_folder).
+## How It Works
 
-Run analyze_pdfs() to sanitize control characters and export
-pdf_analysis.xlsx (page-level flags for Hydrotalcite, Dopant, Combo,
-Catalysis, Experiment, Preparation, CountryMatch, and a 500-char
-Extract).
-
-
-How it works
-Query building: each main keyword is combined with dopant terms
-(<keyword> AND (La OR Lanthanum OR Ca OR ...)).
-
-Collection: results are retrieved from DOAJ page by page with retry/backoff
-handling where configured.
-
-Cleaning & cross-run deduplication: records are filtered by publication
-year, deduplicated within the run, and optionally compared against prior
-spreadsheets via ComparacionExcel.ipynb.
-
-Filtering & scoring: records are evaluated against domain rules and
-assigned Relevance_Score in [0, 4] (sum of the four binary indicators).
-
-Full-text inspection: candidate PDFs are scanned page by page in
-AnalisysPDF.ipynb before final manual eligibility review.
+1. **Query building:** each main keyword is combined with dopant terms (`<keyword> AND (La OR Lanthanum OR Ca OR ...)`).
+2. **Collection:** results are retrieved from DOAJ page by page, with retry/backoff handling where configured.
+3. **Cleaning and cross-run deduplication:** records are filtered by publication year, deduplicated within the run, and optionally compared against prior spreadsheets via `ComparacionExcel.ipynb`.
+4. **Filtering and scoring:** records are evaluated against domain rules and assigned a `Relevance_Score` in [0, 4] (sum of four binary indicators).
+5. **Full-text inspection:** candidate PDFs are scanned page by page in `AnalisysPDF.ipynb` before the final manual eligibility review.
 
 ## Output
 
@@ -113,22 +134,29 @@ AnalisysPDF.ipynb before final manual eligibility review.
 | `has_combo` | Mentions two or more target elements / combinations |
 | `has_catalysis` | Mentions catalysis / NOx terms |
 | `has_experiment` | Mentions experimental conditions |
-| `Relevance_Score` | Integer sum (`0–4`) of the four binary indicators |
+| `Relevance_Score` | Integer sum (0–4) of the four binary indicators |
 
-PDF analysis export (pdf_analysis.xlsx)
-Page-level rows containing PDF, Page, Hydrotalcite, Dopant, Combo,
-Catalysis, Experiment, Preparation, CountryMatch, and Extract.
+### PDF analysis export (`pdf_analysis.xlsx`)
 
-Dataset Access
-Because the generated Excel dataset is relatively small, it is not archived as
-a separate dataset on Zenodo. Instead, the structured bibliographic records
-from the case study are publicly accessible on Google Drive:
+Each row corresponds to one page.
 
-Case study dataset (.xlsx):
-https://docs.google.com/spreadsheets/d/1NMujoN1NAKqOz1NLOhK40Q7sbtx5zKKL/edit?usp=sharing&ouid=116111546654260460121&rtpof=true&sd=true
+| Column | Description |
+| :--- | :--- |
+| `PDF`, `Page` | File name and page number |
+| `Hydrotalcite`, `Dopant`, `Combo` | Material and dopant flags |
+| `Catalysis`, `Experiment`, `Preparation` | Topic flags |
+| `CountryMatch` | Country match flag |
+| `Extract` | 500-character text extract |
 
-Project structure
+## Dataset Access
 
+Because the generated Excel dataset is relatively small, it is not archived as a separate dataset on Zenodo. The structured bibliographic records from the case study are publicly accessible on Google Drive:
+
+📊 [**Case study dataset (.xlsx)**](https://docs.google.com/spreadsheets/d/1NMujoN1NAKqOz1NLOhK40Q7sbtx5zKKL/edit?usp=sharing)
+
+## Project Structure
+
+```text
 systematic_analysis/
 ├── data/                               # local/ignored data artifacts
 ├── docs/assets/                        # diagrams / README images (optional)
@@ -151,46 +179,44 @@ systematic_analysis/
 ├── pyproject.toml
 ├── README.md
 └── requirements.txt
-```[cite: 2]
+```
 
+## Customization
 
-Customization
-Search terms, dopants, combinations, and year ranges are configured in
-src/hydrolit/config.py for the package, and in the top filter blocks of
-notebooks/AnalisysPDF.ipynb for full-text scans.
+| Target | Where to configure |
+| :--- | :--- |
+| Search terms, dopants, combinations, and year ranges (package) | `src/hydrolit/config.py` |
+| Full-text scans | Top filter blocks of `notebooks/AnalisysPDF.ipynb` |
 
-Tests
+## Tests
+
+```bash
 pip install pytest
 pytest
+```
 
+## Limitations
 
-Limitations
-Retrieval covers DOAJ open-access metadata only; results depend on API
-availability, pagination limits, and query date.
+- Retrieval covers DOAJ open-access metadata only; results depend on API availability, pagination limits, and query date.
+- Metadata screening operates on titles and abstracts. PDF screening operates page by page using regex rules, without `Relevance_Score` calculation.
+- `ComparacionExcel.ipynb` relies on heuristic DOI/title column detection and title normalization, so edge cases with missing DOIs should be audited.
 
-Metadata screening operates on titles and abstracts; PDF screening operates
-page by page using regex rules (without Relevance_Score calculation).
+> [!WARNING]
+> Legacy regex `combo_patterns` in the Colab notebooks are order-sensitive. Use the refactored set-based logic in `hydrolit` for reproducible runs.
 
-ComparacionExcel.ipynb relies on heuristic DOI/title column detection and
-title normalization, so edge cases with missing DOIs should be audited.
+## Versions
 
-Legacy regex combo_patterns in the Colab notebooks are order-sensitive; use
-the refactored hydrolit set-based logic for reproducible runs.
+| Version | Description |
+| :--- | :--- |
+| `v1.0.0` | Refactored `hydrolit` package with `Relevance_Score`, DOI deduplication, and accompanying `ComparacionExcel.ipynb` and `AnalisysPDF.ipynb` notebooks. |
+| `v0.1.0-colab` | Initial Colab retrieval notebook. |
 
-Versions
-v0.1.0-colab: initial Colab retrieval notebook.
+## Citation
 
-v1.0.0: refactored hydrolit package with Relevance_Score, DOI
-deduplication, and accompanying ComparacionExcel.ipynb and
-AnalisysPDF.ipynb notebooks.
+If you use this software, please cite the tagged release of the source code archived on Zenodo (see [`CITATION.cff`](CITATION.cff)):
 
-Citation
-If you use this software, please cite the tagged release of the source code
-archived on Zenodo (see CITATION.cff):
+> Gutiérrez, J., Fonnegra, R. D., Alarcón, E. A., & Amaya-Bustos, S. L. (2026). *systematic_analysis* (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.<RECORD_ID>
 
-Gutiérrez, J., Fonnegra, R. D., Alarcón, E. A., & Amaya-Bustos, S. L. (2026).
-systematic_analysis (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.<RECORD_ID>
+## License
 
-
-License
-MIT. See LICENSE.
+Released under the MIT License. See [`LICENSE`](LICENSE).
